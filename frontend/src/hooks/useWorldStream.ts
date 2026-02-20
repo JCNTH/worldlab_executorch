@@ -42,18 +42,18 @@ export function useWorldStream(
         const data = JSON.parse(event.data);
         if (data.type !== "status") return;
 
-        // Optimistically update cache including live progress message
         queryClient.setQueryData(["worlds"], (old: { worlds: unknown[] } | undefined) => {
           if (!old) return old;
           return {
             worlds: old.worlds.map((w: unknown) => {
-              const world = w as { id: number; status: string; thumbnail_url?: string; error?: string };
-              if (world.id !== worldId) return world;
+              const world = w as Record<string, unknown>;
+              if ((world as { id: number }).id !== worldId) return world;
               return {
                 ...world,
                 status: data.status,
                 thumbnail_url: data.thumbnail_url ?? world.thumbnail_url,
                 error: data.status === "processing" ? data.progress_msg ?? world.error : data.error ?? world.error,
+                ...(data.assets?.length ? { assets: data.assets } : {}),
               };
             }),
           };

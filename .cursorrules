@@ -5,7 +5,7 @@
 WorldGen is a full-stack app: iPhone photo → ExecuTorch on-device preprocessing → WorldLabs Marble API → navigable 3D Gaussian Splat world displayed in the browser.
 
 Stack:
-- Frontend: Next.js 14.2.0 / React 18.3.1 / three 0.175+ / TypeScript, @react-three/fiber v8, @sparkjsdev/spark
+- Frontend: Next.js 15.1.7 / React 19 / three 0.183+ / TypeScript, @sparkjsdev/spark
 - Backend: FastAPI (Python), SQLite via SQLModel
 - 3D rendering: @sparkjsdev/spark (official WorldLabs SparkJS library) for .spz Gaussian Splats
 - Mobile: Expo (React Native) with ExecuTorch native module bridge (Swift)
@@ -49,11 +49,10 @@ Stack:
 - Avoid generic "AI tool" aesthetics: no neon glow borders everywhere, no heavy glassmorphism on everything
 
 ### 3D Viewer
-- Use @sparkjsdev/spark `SplatMesh` for .spz Gaussian Splat rendering (WorldLabs native format)
-- Empty state: GLSL particle field shader (floating blue/cyan particles)
-- Background: GLSL aurora shader on a plane mesh
-- THREE.js AdditiveBlending for particles
-- Camera: PerspectiveCamera fov:50, position [0,2,7]
+- SplatViewer: raw Three.js + SparkJS (SplatMesh, SparkRenderer, SparkControls)
+- Fix upside-down: `splatMesh.rotation.x = Math.PI` — WorldLabs coordinate convention
+- Asset priority: splat (.spz) > GLB mesh > thumbnail
+- list_worlds must return assets per world — dashboard uses list, not getWorld(id)
 
 ### Shaders
 - Write GLSL as template literal strings at top of file, named VERT_SHADER / FRAG_SHADER

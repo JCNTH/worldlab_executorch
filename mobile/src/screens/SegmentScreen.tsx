@@ -20,6 +20,7 @@ import {
 } from "react-native";
 import * as FileSystem from "expo-file-system";
 import { api, sam2, WORLD_PRESETS, WorldPreset } from "../lib/api";
+import { notifyWorldCreated } from "../lib/supabase";
 
 const { width: SW, height: SH } = Dimensions.get("window");
 
@@ -141,6 +142,10 @@ export default function SegmentScreen({ photoUri, onWorldCreated, onBack }: Prop
 
       setPhase("done");
       setStatusMsg("World created!");
+
+      // Notify dashboard via Supabase Realtime (no-ops if not configured)
+      await notifyWorldCreated({ world_id: world.id, preset_id: selectedPreset.id });
+
       onWorldCreated?.(world.id);
 
     } catch (e: any) {

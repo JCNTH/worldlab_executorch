@@ -19,6 +19,7 @@ import {
 } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { api, processWithExecuTorch } from "../lib/api";
+import { useRayBanWatcher } from "../lib/raybanWatcher";
 import SegmentScreen from "./SegmentScreen";
 
 const { width, height } = Dimensions.get("window");
@@ -81,6 +82,15 @@ export default function CameraScreen({ onWorldCreated }: Props) {
       setTimeout(() => { setPhase("idle"); setMsg(""); }, 3000);
     }
   };
+
+  // ── Ray-Ban watcher — auto-open SegmentScreen on new glasses photo ───────
+  useRayBanWatcher({
+    enabled: screen === "camera",   // only watch when camera is active
+    onNewPhoto: (uri) => {
+      setCapturedUri(uri);
+      setScreen("segment");
+    },
+  });
 
   // ── Show SegmentScreen after photo capture ────────────────────────────────
   if (screen === "segment" && capturedUri) {

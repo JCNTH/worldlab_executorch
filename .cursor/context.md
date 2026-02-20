@@ -27,15 +27,15 @@ npm run dev          # backend :8024, frontend :3000
 ## Directory map
 ```
 executorch/
-├── frontend/        Next.js 14 web app (port 3000)
+├── frontend/        Next.js 15 web app (port 3000)
 │   └── src/
-│       ├── app/           globals.css, layout.tsx, page.tsx
+│       ├── app/           globals.css, layout.tsx, page.tsx, dashboard/page.tsx
 │       ├── components/
-│       │   ├── viewer/    WorldViewer.tsx  (SparkJS + R3F + GLSL)
+│       │   ├── viewer/    WorldViewer.tsx, SplatViewer.tsx, GeneratingOrb.tsx, OrbHalo.tsx
 │       │   ├── panels/    WorldList.tsx, GenerationPanel.tsx
-│       │   └── effects/   AuroraBackground.tsx (gutted — returns null)
-│       ├── lib/           api.ts
-│       └── providers/     Providers.tsx
+│       │   └── landing/   ParticleCanvas.tsx, GenerateCard.tsx
+│       ├── lib/           api.ts, supabase.ts
+│       └── hooks/         useWorldStream.ts
 ├── backend/         FastAPI Python server (port 8024)
 ├── mobile/          Expo React Native iPhone app
 ├── .cursorrules     AI coding rules (READ FIRST)
@@ -46,50 +46,48 @@ executorch/
 
 | Package | Version | Why |
 |---------|---------|-----|
-| next | 15.1.7 | Clean. React 19 compatible. No webpack hacks needed. |
+| next | 15.1.7 | Clean. React 19 compatible. |
 | react | ^19.0.0 | React 19 stable. Required by Next 15. |
-| react-dom | ^19.0.0 | Must match react. |
-| @tanstack/react-query | ^5.20.0 | Works with React 19. |
-| lucide-react | ^0.330.0 | Icon set. |
+| @sparkjsdev/spark | ^0.1.10 | WorldLabs Gaussian Splat renderer for .spz |
+| three | ^0.183.0 | Used by SplatViewer (raw Three.js, not R3F) |
 
-**No Three.js / R3F / SparkJS in this stack.** WorldViewer is a CSS canvas viewer.
-The 3D splat rendering will be re-added once WorldLabs API is connected and working.
+## 3D Splat Viewer (SplatViewer.tsx)
+- Uses **raw Three.js + SparkJS** (no R3F) — mirrors official SparkJS quickstart
+- `SparkRenderer` + `SplatMesh` + `SparkControls` — WASD + mouse look + scroll
+- **Orientation fix**: `splatMesh.rotation.x = Math.PI` — WorldLabs exports Y-up but inverted; flip 180° around X
+- Controls: click to lock pointer, WASD/arrows, scroll, Shift=faster, Ctrl=slower
 
-**Confirmed working**: Next 15 + React 19 — clean compile, no webpack tricks.
+## WorldViewer asset priority
+1. **Splat** (splat_100k, splat_500k, splat_full) → SplatViewer (navigable)
+2. **GLB** (mesh_glb) → model-viewer web component
+3. **Thumbnail** → static img fallback
+
+## Backend — list_worlds includes assets
+`GET /worlds` returns `{ worlds: World[] }` with **assets** for each world. Required for SplatViewer to render — dashboard uses worlds from list, not separate getWorld(id) per selection.
 
 ## next.config.mjs — required webpack fixes
+1. **asset/resource filename** — SparkJS WASM uses asset/inline; Next's default `filename` breaks it. Move `filename` to `asset/resource` only.
+2. **url: false** — `config.module.parser.javascript.url = false` for SparkJS WASM loading.
+3. **transpilePackages** — `["@react-three/fiber", "@react-three/drei", "three"]` if R3F used elsewhere.
 
-1. **React singleton alias (client only)** — R3F v8 accesses `React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentOwner`. If webpack resolves a second React copy on the client, it crashes. Alias forces single instance. Must apply only when `!isServer` — server alias breaks Next.js internal React context (useContext null).
-
-2. **asset/inline generator** — Next sets `module.generator['asset'].filename`; webpack propagates to asset/inline where it's invalid. @sparkjsdev/spark embeds WASM via `new URL("data:...", import.meta.url)` → asset/inline. Fix: move `filename` to `asset/resource` only.
-
-3. **transpilePackages** — `["@react-three/fiber", "@react-three/drei", "three"]` so Next handles their ESM correctly.
-
-## Layout / fonts
-- **No next/font** — use system fonts (`Inter, system-ui, sans-serif`) to avoid `react-dom.preload` issues with older Next/React combos.
-- Layout: `src/app/layout.tsx` — no font import, inline body style.
-
-## Key API contracts (verified against WorldLabs docs)
-- GET  /worlds          → { worlds: World[] }
+## Key API contracts
+- GET  /worlds          → { worlds: World[] } — **includes assets per world**
 - POST /worlds          → World (creates async generation job)
 - GET  /worlds/:id      → World + assets[]
-- GET  /worlds/:id/stream → SSE stream of status updates
-- POST /upload/image    → { media_asset_id: string }   ← UUID, NOT a URL
+- GET  /worlds/:id/stream → SSE stream of status updates (includes assets on complete)
+- POST /upload/image    → { media_asset_id: string }
 - GET  /health          → { worldlabs_key_set: boolean }
 
 ## WorldLabs API — critical facts
 1. Request format uses `world_prompt` nesting.
 2. Model names: `"Marble 0.1-mini"` / `"Marble 0.1-plus"` — capital M, space.
-3. Upload returns `media_asset_id` (UUID), not a URL.
-4. SPZ URLs: dict `{"100k": "...", "500k": "...", "full_res": "..."}` — NOT an array.
-5. Auth header: `WLT-Api-Key: <key>`
+3. SPZ URLs: dict `{"100k": "...", "500k": "...", "full_res": "..."}` — NOT an array.
+4. Auth header: `WLT-Api-Key: <key>`
 
-## Design system (current)
-- **Palette**: Warm off-white (#F8F5F0 bg, #F3F0EA panels), Meta blue gradient (#0082FB → #00C8FF) for accents.
-- **Font**: Inter / system-ui (no next/font).
-- **Layout**: 172px left | flex main | 248px right. Header 42px.
-- **Styles**: Inline only, `const C = {...}` in components. No Tailwind in JSX.
-- **3D viewer**: Dark (#111) canvas. SparkJS SplatMesh for .spz. GLSL particles + aurora plane for empty state.
+## Design system
+- **Palette**: Warm off-white (#F8F5F0 bg, #F3F0EA panels), Meta blue (#0082FB), cyan (#4DD9FF for badges).
+- **Font**: DM Sans (Google Fonts via globals.css), system-ui fallback.
+- **3D viewer**: Dark (#080D18) canvas. Badge text: #4DD9FF for "navigable splat" visibility.
 
 ## Python path
 Use `/Users/julianng-thow-hing/miniconda3/bin/python3` for uvicorn; it's NOT on PATH in npm shell.

@@ -89,6 +89,37 @@ export default function Home() {
         </div>
 
         <GenerateCard onSuccess={id => router.push(`/dashboard?id=${id}`)} />
+
+        {/* Dashboard shortcut */}
+        <button
+          onClick={() => router.push("/dashboard")}
+          style={{
+            marginTop: 20,
+            background: "none",
+            border: "1px solid rgba(0,130,251,0.25)",
+            borderRadius: 10,
+            padding: "9px 22px",
+            color: "rgba(160,200,255,0.65)",
+            fontSize: 13,
+            fontFamily: "inherit",
+            fontWeight: 500,
+            letterSpacing: "-0.01em",
+            cursor: "pointer",
+            transition: "border-color 0.18s, color 0.18s, background 0.18s",
+          }}
+          onMouseEnter={e => {
+            (e.currentTarget as HTMLButtonElement).style.borderColor = "rgba(0,130,251,0.55)";
+            (e.currentTarget as HTMLButtonElement).style.color = "#A0C8FF";
+            (e.currentTarget as HTMLButtonElement).style.background = "rgba(0,130,251,0.07)";
+          }}
+          onMouseLeave={e => {
+            (e.currentTarget as HTMLButtonElement).style.borderColor = "rgba(0,130,251,0.25)";
+            (e.currentTarget as HTMLButtonElement).style.color = "rgba(160,200,255,0.65)";
+            (e.currentTarget as HTMLButtonElement).style.background = "none";
+          }}
+        >
+          View Dashboard →
+        </button>
       </div>
 
       <style>{`

@@ -10,6 +10,7 @@ import { WorldList } from "@/components/panels/WorldList";
 import { WorldViewer } from "@/components/viewer/WorldViewer";
 import { GenerationPanel, GenerateArgs } from "@/components/panels/GenerationPanel";
 import { useWorldStream } from "@/hooks/useWorldStream";
+import { subscribeToNewJobs } from "@/lib/supabase";
 
 const C = {
   bg:           "#F8F5F0",
@@ -54,6 +55,15 @@ function DashboardInner() {
   useEffect(() => {
     if (selectedId === null && worlds.length > 0) setSelectedId(worlds[0].id);
   }, [worlds, selectedId]);
+
+  // Supabase Realtime — auto-refresh when mobile triggers a new generation
+  useEffect(() => {
+    const unsub = subscribeToNewJobs((worldId) => {
+      queryClient.invalidateQueries({ queryKey: ["worlds"] });
+      if (worldId !== null) setSelectedId(worldId);
+    });
+    return unsub;
+  }, [queryClient]);
 
   const handleGenerate = useCallback(async (args: GenerateArgs) => {
     setIsGenerating(true);

@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { Loader2, Download } from "lucide-react";
+import { Download } from "lucide-react";
+import { GeneratingOrb } from "./GeneratingOrb";
+import { OrbHalo }       from "./OrbHalo";
+import { SplatViewer }   from "./SplatViewer";
 import { World } from "@/lib/api";
 
 // <model-viewer> is a Google web component loaded via CDN script in layout.tsx.
@@ -26,12 +29,12 @@ export function WorldViewer({ world }: Props) {
   const isComplete   = world?.status === "complete";
   const isEmpty      = !world;
 
-  // Find the best 3D asset available (prefer GLB mesh, then splat resolutions)
-  const glbAsset    = world?.assets?.find(a => a.asset_type === "mesh_glb");
+  // Asset priority: splat (navigable) > GLB mesh (collider only) > thumbnail
   const splatAsset  = world?.assets?.find(a =>
-    a.asset_type === "splat_500k" || a.asset_type === "splat_100k" || a.asset_type === "splat_full"
+    a.asset_type === "splat_500k" || a.asset_type === "splat_full" || a.asset_type === "splat_100k"
   );
-  const has3D = !!(glbAsset || splatAsset);
+  const glbAsset    = world?.assets?.find(a => a.asset_type === "mesh_glb");
+  const has3D = !!(splatAsset || glbAsset);
 
   // Animated particle canvas — always rendered as background atmosphere
   useEffect(() => {
@@ -97,8 +100,13 @@ export function WorldViewer({ world }: Props) {
         }}
       />
 
-      {/* ── 3D Mesh Viewer (model-viewer web component) ── */}
-      {isComplete && glbAsset && (
+      {/* ── Splat Viewer — navigable Gaussian splat (preferred) ── */}
+      {isComplete && splatAsset && (
+        <SplatViewer url={splatAsset.url} />
+      )}
+
+      {/* ── 3D Mesh Viewer — collider GLB fallback when no splat ── */}
+      {isComplete && !splatAsset && glbAsset && (
         <ModelViewer
           src={glbAsset.url}
           alt={world!.name}
@@ -116,8 +124,8 @@ export function WorldViewer({ world }: Props) {
         />
       )}
 
-      {/* ── Thumbnail fallback (when no GLB but world complete) ── */}
-      {isComplete && !glbAsset && world!.thumbnail_url && (
+      {/* ── Thumbnail fallback (no splat and no GLB) ── */}
+      {isComplete && !splatAsset && !glbAsset && world!.thumbnail_url && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={world!.thumbnail_url}
@@ -139,15 +147,19 @@ export function WorldViewer({ world }: Props) {
           display: "flex", flexDirection: "column", alignItems: "center", gap: 16,
           textAlign: "center",
         }}>
-          {/* Spinner ring */}
-          <div style={{
-            width: 52, height: 52, borderRadius: "50%",
-            background: "rgba(0,130,251,0.08)",
-            border: "1px solid rgba(0,130,251,0.20)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            boxShadow: "0 0 24px rgba(0,130,251,0.18)",
-          }}>
-            <Loader2 className="animate-spin" style={{ width: 22, height: 22, color: "#0082FB" }} />
+          {/* Orb + curl particle halo */}
+          <div style={{ position: "relative", width: 160, height: 160 }}>
+            {/* Curl particles orbit in a ring around the orb */}
+            <OrbHalo size={340} orbRadius={72} />
+            {/* Glossy WebGL sphere */}
+            <div style={{
+              position: "absolute",
+              top: "50%", left: "50%",
+              transform: "translate(-50%, -50%)",
+              filter: "drop-shadow(0 0 28px rgba(0,120,255,0.50))",
+            }}>
+              <GeneratingOrb size={160} />
+            </div>
           </div>
 
           {/* Status text */}
@@ -211,10 +223,10 @@ export function WorldViewer({ world }: Props) {
           <div style={{ fontSize: 12, fontWeight: 500, color: "#E8EAF0", letterSpacing: "-0.01em" }}>
             {world!.name}
           </div>
-          <div style={{ fontSize: 9.5, color: "rgba(232,234,240,0.38)", marginTop: 2 }}>
+          <div style={{ fontSize: 9.5, color: "rgba(232,234,240,0.55)", marginTop: 2 }}>
             {world!.model_version}
-            {glbAsset && <span style={{ color: "rgba(0,200,255,0.7)", marginLeft: 6 }}>· 3D mesh</span>}
-            {splatAsset && !glbAsset && <span style={{ color: "rgba(0,200,255,0.7)", marginLeft: 6 }}>· splat</span>}
+            {splatAsset && <span style={{ color: "#4DD9FF", marginLeft: 6 }}>· navigable splat</span>}
+            {!splatAsset && glbAsset && <span style={{ color: "#4DD9FF", marginLeft: 6 }}>· 3D mesh</span>}
           </div>
         </div>
       )}

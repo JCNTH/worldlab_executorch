@@ -14,8 +14,9 @@
 import { NativeModules } from "react-native";
 import * as FileSystem from "expo-file-system";
 
-// Change to your local machine's IP when testing on a real device
-const BASE = "http://192.168.1.100:8024";
+// Set EXPO_PUBLIC_API_BASE in mobile/.env to your machine's LAN IP.
+// e.g. EXPO_PUBLIC_API_BASE=http://192.168.1.42:8024
+const BASE = process.env.EXPO_PUBLIC_API_BASE ?? "http://localhost:8024";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -137,10 +138,11 @@ export const api = {
       type: "image/png",
     } as unknown as Blob);
 
+    // Do NOT set Content-Type manually — React Native must auto-generate the
+    // multipart boundary. A manually set header without boundary breaks parsing.
     const r = await fetch(`${BASE}/upload/image`, {
       method: "POST",
       body: formData,
-      headers: { "Content-Type": "multipart/form-data" },
     });
     if (!r.ok) throw new Error(await r.text());
     return r.json();
@@ -158,10 +160,10 @@ export const api = {
       type: "image/jpeg",
     } as unknown as Blob);
 
+    // Do NOT set Content-Type manually — let React Native add the boundary.
     const r = await fetch(`${BASE}/upload/image`, {
       method: "POST",
       body: formData,
-      headers: { "Content-Type": "multipart/form-data" },
     });
     if (!r.ok) throw new Error(await r.text());
     return r.json();

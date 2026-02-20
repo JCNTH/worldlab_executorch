@@ -115,12 +115,16 @@ async def _poll_and_persist(world_id: int, operation_id: str) -> None:
 @router.get("")
 async def list_worlds(session: Session = Depends(get_session)):
     worlds = session.exec(select(World).order_by(World.created_at.desc())).all()
-    return {
-        "worlds": [
-            {**w.model_dump(), "created_at": w.created_at.isoformat(), "updated_at": w.updated_at.isoformat()}
-            for w in worlds
-        ]
-    }
+    result = []
+    for w in worlds:
+        assets = session.exec(select(WorldAsset).where(WorldAsset.world_id == w.id)).all()
+        result.append({
+            **w.model_dump(),
+            "created_at": w.created_at.isoformat(),
+            "updated_at": w.updated_at.isoformat(),
+            "assets": [a.model_dump() for a in assets],
+        })
+    return {"worlds": result}
 
 
 @router.post("")
