@@ -1,0 +1,18 @@
+{
+  "name": "worldgen",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "predev": "lsof -ti:3000,8024 | xargs kill -9 2>/dev/null; exit 0",
+    "dev": "concurrently --names \"backend,frontend\" --prefix-colors \"cyan,blue\" \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "cd backend && /Users/julianng-thow-hing/miniconda3/bin/python3 -m uvicorn main:app --host 0.0.0.0 --port 8024 --reload",
+    "dev:frontend": "cd frontend && node_modules/.bin/next dev",
+    "install:all": "cd frontend && npm install",
+    "build": "cd frontend && npm run build",
+    "sync": "git add -A && (git diff --cached --quiet || git commit -m 'chore: sync') && git push",
+    "push": "git push"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0"
+  }
+}

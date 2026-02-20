@@ -1,0 +1,110 @@
+# WorldGen — Cursor/Claude AI Rules
+# These rules apply to all files in this project.
+
+## Project identity
+WorldGen is a full-stack app: iPhone photo → ExecuTorch on-device preprocessing → WorldLabs Marble API → navigable 3D Gaussian Splat world displayed in the browser.
+
+Stack:
+- Frontend: Next.js 14.2.0 / React 18.3.1 / three 0.175+ / TypeScript, @react-three/fiber v8, @sparkjsdev/spark
+- Backend: FastAPI (Python), SQLite via SQLModel
+- 3D rendering: @sparkjsdev/spark (official WorldLabs SparkJS library) for .spz Gaussian Splats
+- Mobile: Expo (React Native) with ExecuTorch native module bridge (Swift)
+- Backend port: 8024. Frontend port: 3000.
+
+---
+
+## Design system — NON-NEGOTIABLE rules
+
+### Color palette (warm off-white + Meta blue)
+- Background:     #F8F5F0
+- Surface panels: #F3F0EA
+- Border:         rgba(80,65,45,0.09)
+- Text primary:   #1A1613
+- Text secondary: rgba(26,22,19,0.62)
+- Text muted:     rgba(26,22,19,0.36)
+- Blue accent:    #0082FB
+- Cyan accent:    #00C8FF
+- Error:          #D93025
+- Success:        #1E8A3C
+- Gradient:       linear-gradient(135deg, #0082FB 0%, #00C8FF 100%)
+
+### Typography
+- Font: Inter, system-ui (no next/font — use system fonts)
+- Gradient text on major headings: use -webkit-background-clip: text with blue→cyan gradient
+- No emojis as UI elements unless explicitly asked
+
+### Layout
+- Always use the 3-column split: 172px left | flex main | 248px right
+- Header height: 42px, solid panel background
+- All styles must be INLINE (React style prop objects), NOT Tailwind classes in JSX
+- Use a top-level `const C = { ... }` color object in every component — never hardcode hex strings
+
+### Buttons and badges
+- PRIMARY button: gradient (#0082FB → #00C8FF), no border, subtle box-shadow glow
+- GHOST button: no background, no border, colored text only, cursor pointer
+- OUTLINE button: 1px solid border, no fill
+- STATUS indicators: small 5×5 dot + text label (no colored pill/chip backgrounds)
+- NEVER use emoji or AI-generated SVG icons as logos or brand marks
+- NEVER add excessive pill-shaped colorful badges — use minimal dots or text
+- Avoid generic "AI tool" aesthetics: no neon glow borders everywhere, no heavy glassmorphism on everything
+
+### 3D Viewer
+- Use @sparkjsdev/spark `SplatMesh` for .spz Gaussian Splat rendering (WorldLabs native format)
+- Empty state: GLSL particle field shader (floating blue/cyan particles)
+- Background: GLSL aurora shader on a plane mesh
+- THREE.js AdditiveBlending for particles
+- Camera: PerspectiveCamera fov:50, position [0,2,7]
+
+### Shaders
+- Write GLSL as template literal strings at top of file, named VERT_SHADER / FRAG_SHADER
+- Use uTime uniform (updated with useFrame) for animation
+- Use vMix / vAlpha varying for per-particle color interpolation
+- Prefer AdditiveBlending + depthWrite:false for transparent effects
+
+---
+
+## Code style
+
+- TypeScript everywhere. No `any` unless bridging an untyped native module.
+- All API calls go through `src/lib/api.ts` — components never call fetch directly
+- Backend: FastAPI router per domain (`worlds.py`, `upload.py`, `health.py`)
+- Database: SQLModel with SQLite. Session injected via FastAPI `Depends`
+- Background tasks use FastAPI `BackgroundTasks` + their own DB session (never share across request/task boundary)
+- SSE endpoints return `StreamingResponse` with `media_type="text/event-stream"`
+- Never commit secrets. Use `backend/.env` for `WORLDLABS_API_KEY`.
+
+---
+
+## ExecuTorch integration (mobile)
+- The `processWithExecuTorch(imageUri)` function in `mobile/src/lib/api.ts` is a stub
+- Production: replace with `NativeModules.ExecuTorchModule.runInference(base64Image)`
+- Swift module loads `.pte` model via ExecuTorch `Module` class, CoreML backend
+- Models: DepthAnythingV2-small (depth) + MobileSegV2 (segmentation)
+- Output: processed image URI passed to upload endpoint, not the original
+
+---
+
+## WorldLabs API
+- Endpoint: POST /marble/v1/worlds:generate
+- Auth: WLT-Api-Key header
+- Output formats: .spz Gaussian Splat (100k/500k/full), .glb collider mesh, panorama, thumbnail
+- Async: returns operation name, poll /marble/v1/operations/{id} until done:true
+- Mini: ~35s. Plus: ~5 min.
+- The .spz format is rendered natively by @sparkjsdev/spark (no conversion needed)
+
+---
+
+## Running locally
+- Backend: `/Users/julianng-thow-hing/miniconda3/bin/python3 -m uvicorn main:app --port 8024 --reload` (from backend/)
+- Frontend: `npm run dev` (from frontend/)
+- Both: `npm run dev` from root (uses concurrently, miniconda path hardcoded in package.json)
+- First time: `npm install` at root, then `cd frontend && npm install`
+
+## What NOT to do
+- Do NOT run WorldLabs Marble model on-device — it is cloud-only
+- Do NOT add AI-generated SVG logos or emoji branding
+- Do NOT use excessive colored borders on every element
+- Do NOT add Tailwind classes to JSX (only in CSS files)
+- Do NOT create new abstraction layers unless they are clearly needed
+- Do NOT add comments explaining obvious code
+- Do NOT overcrowd the GenerationPanel — keep controls minimal and scannable

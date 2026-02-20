@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+.pyo
+.venv/
+venv/
+env/
+
+# Build / cache
+frontend/.next/
+frontend/out/
+*.egg-info/
+dist/
+build/
+
+# Env and secrets
+.env
+.env.local
+backend/.env
+.env.*.local
+*.pem
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp
+*.swo
+
+# Data
+backend/data/
+*.db
+
+# Logs
+*.log
+npm-debug.log*
