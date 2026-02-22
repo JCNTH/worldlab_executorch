@@ -33,4 +33,4 @@ class WorldListResponse(BaseModel):
 
 class UploadPrepareResponse(BaseModel):
     upload_url: str
-    asset_url: str   # the public URL to use when calling /worlds
+    media_asset_id: str  # the asset ID returned by WorldLabs prepare_upload

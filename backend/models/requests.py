@@ -19,7 +19,7 @@ class GenerateWorldRequest(BaseModel):
     # Optional text alongside image, or required for input_type="text"
     text_prompt: Optional[str] = None
 
-    model_version: WorldLabsModel = "Marble 0.1-mini"
+    model_version: WorldLabsModel = "Marble 0.1-plus"
     seed: Optional[int] = None
 
     @field_validator("image_uri")

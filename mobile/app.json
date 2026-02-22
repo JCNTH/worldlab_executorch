@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "WorldGen",
+    "slug": "worldgen-mobile",
+    "version": "1.0.0",
+    "newArchEnabled": true,
+    "ios": {
+      "bundleIdentifier": "com.worldgen.mobile",
+      "deploymentTarget": "17.0",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Camera access for photo capture",
+        "NSPhotoLibraryUsageDescription": "Photo library for Ray-Ban photos",
+        "NSMicrophoneUsageDescription": "Microphone for voice world descriptions"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-camera",
+      "expo-media-library",
+      ["expo-build-properties", { "ios": { "deploymentTarget": "17.0" } }],
+      ["react-native-audio-api", { "iosMicrophonePermission": "Microphone for voice world descriptions" }]
+    ]
+  }
+}

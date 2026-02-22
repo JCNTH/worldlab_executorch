@@ -40,21 +40,35 @@ class WorldLabsClient:
     async def prepare_upload(self, filename: str, content_type: str) -> dict:
         """
         POST /marble/v1/media-assets:prepare_upload
-        Returns: { upload_url: str, media_asset_id: str, ... }
+        Returns: { media_asset: { media_asset_id, ... }, upload_info: { upload_url, ... } }
+
+        API fields (updated 2026):
+          file_name: str          — the filename (NOT "filename")
+          kind: "image" | "video" — media kind (NOT content_type)
         """
         async with httpx.AsyncClient(timeout=15) as c:
             r = await c.post(
                 f"{WORLDLABS_BASE}/marble/v1/media-assets:prepare_upload",
                 headers=self._headers,
-                json={"filename": filename, "content_type": content_type},
+                json={"file_name": filename, "kind": "image"},
             )
             r.raise_for_status()
-            return r.json()
+            data = r.json()
+            # Normalise response to flat dict for callers
+            return {
+                "upload_url": data["upload_info"]["upload_url"],
+                "media_asset_id": data["media_asset"]["media_asset_id"],
+                "required_headers": data["upload_info"].get("required_headers", {}),
+            }
 
-    async def upload_bytes(self, upload_url: str, data: bytes, content_type: str) -> None:
-        """PUT file bytes to the signed URL (no auth header required)."""
+    async def upload_bytes(self, upload_url: str, data: bytes, content_type: str,
+                           required_headers: dict | None = None) -> None:
+        """PUT file bytes to the signed GCS URL (no auth header required)."""
+        headers = {"Content-Type": content_type}
+        if required_headers:
+            headers.update(required_headers)
         async with httpx.AsyncClient(timeout=120) as c:
-            r = await c.put(upload_url, content=data, headers={"Content-Type": content_type})
+            r = await c.put(upload_url, content=data, headers=headers)
             r.raise_for_status()
 
     # ── World generation ──────────────────────────────────────────────────────
@@ -67,7 +81,7 @@ class WorldLabsClient:
         image_uri: Optional[str] = None,       # public URL — source=uri
         media_asset_id: Optional[str] = None,  # from prepare_upload — source=media_asset
         text_prompt: Optional[str] = None,
-        model_version: str = MODEL_MINI,
+        model_version: str = MODEL_PLUS,
         seed: Optional[int] = None,
     ) -> dict:
         """

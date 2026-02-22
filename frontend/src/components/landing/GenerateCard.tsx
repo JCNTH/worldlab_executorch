@@ -38,7 +38,7 @@ export function GenerateCard({ onSuccess }: Props) {
   const [imageIsUri,   setImageIsUri]   = useState(false);
   const [uploadedName, setUploadedName] = useState("");
   const [selectedDemo, setSelectedDemo] = useState<number | null>(null);
-  const [model,        setModel]        = useState<"Marble 0.1-mini" | "Marble 0.1-plus">("Marble 0.1-mini");
+  const [model,        setModel]        = useState<"Marble 0.1-mini" | "Marble 0.1-plus">("Marble 0.1-plus");
   const [uploading,    setUploading]    = useState(false);
   const [generating,   setGenerating]   = useState(false);
   const [dragOver,     setDragOver]     = useState(false);
@@ -111,7 +111,7 @@ export function GenerateCard({ onSuccess }: Props) {
       boxShadow: "0 12px 48px rgba(0,0,0,0.45), 0 2px 8px rgba(0,0,0,0.25)",
       overflow: "hidden",
       width: "100%",
-      maxWidth: 520,
+      maxWidth: 560,
     }}>
 
       {/* Mode tabs */}
@@ -126,13 +126,13 @@ export function GenerateCard({ onSuccess }: Props) {
             onClick={() => setMode(m.id)}
             style={{
               flex: 1,
-              padding: "13px 0",
+              padding: "12px 0",
               border: "none",
               background: "transparent",
               borderBottom: mode === m.id ? `2px solid ${C.blue}` : "2px solid transparent",
               color: mode === m.id ? C.blue : C.textMuted,
               fontFamily: "inherit",
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: mode === m.id ? 600 : 400,
               cursor: "pointer",
               transition: "all 0.14s",
@@ -149,14 +149,14 @@ export function GenerateCard({ onSuccess }: Props) {
 
         {/* Demo grid */}
         {mode === "demo" && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             {DEMO_SCENES.map((s, i) => (
               <button
                 key={s.label}
                 onClick={() => handleDemoSelect(i)}
                 style={{
                   position: "relative", overflow: "hidden",
-                  height: 80, borderRadius: 9,
+                  height: 88, borderRadius: 10,
                   border: "none", cursor: "pointer", padding: 0,
                   outline: selectedDemo === i ? `2px solid ${C.blue}` : "2px solid transparent",
                   outlineOffset: 2,
@@ -173,7 +173,7 @@ export function GenerateCard({ onSuccess }: Props) {
                   padding: "6px 8px",
                   transition: "background 0.12s",
                 }}>
-                  <span style={{ fontSize: 9, fontWeight: 700, color: "#fff", letterSpacing: "0.07em" }}>
+                  <span style={{ fontSize: 10, fontWeight: 700, color: "#fff", letterSpacing: "0.07em" }}>
                     {s.label.toUpperCase()}
                   </span>
                 </div>
@@ -191,8 +191,8 @@ export function GenerateCard({ onSuccess }: Props) {
             onDrop={handleDrop}
             style={{
               border: `1.5px dashed ${dragOver ? C.blue : C.borderDash}`,
-              borderRadius: 10,
-              padding: "36px 20px",
+              borderRadius: 9,
+              padding: "32px 24px",
               textAlign: "center",
               cursor: uploading ? "default" : "pointer",
               background: dragOver ? "rgba(0,130,251,0.04)" : uploadedName ? "rgba(0,130,251,0.02)" : C.surface,
@@ -208,7 +208,7 @@ export function GenerateCard({ onSuccess }: Props) {
                 margin: "0 auto 10px", display: "block",
               }} />
             )}
-            <div style={{ fontSize: 13, color: uploadedName ? C.blue : C.textSub, fontWeight: uploadedName ? 500 : 400 }}>
+            <div style={{ fontSize: 14, color: uploadedName ? C.blue : C.textSub, fontWeight: uploadedName ? 500 : 400 }}>
               {uploading ? "Uploading…" : uploadedName || "Drop a photo or click to browse"}
             </div>
             {!uploadedName && !uploading && (
@@ -230,15 +230,15 @@ export function GenerateCard({ onSuccess }: Props) {
             value={prompt}
             onChange={e => setPrompt(e.target.value)}
             placeholder="A misty forest at golden hour, dense ferns, shafts of light filtering through the canopy…"
-            rows={5}
+            rows={4}
             style={{
               width: "100%",
-              padding: "12px 14px",
+              padding: "14px 16px",
               borderRadius: 9,
               border: `1px solid ${C.border}`,
               background: C.surface,
               color: C.text,
-              fontSize: 13,
+              fontSize: 14,
               fontFamily: "inherit",
               resize: "vertical",
               outline: "none",
@@ -254,91 +254,88 @@ export function GenerateCard({ onSuccess }: Props) {
 
       </div>
 
-      {/* Model selector + Generate button */}
+      {/* Generate row — model toggle inline left, button fills right */}
       <div style={{ padding: 20 }}>
-
-        {/* Model row */}
-        <div style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 6,
-          marginBottom: 14,
-        }}>
-          <span style={{ fontSize: 10, color: C.textMuted, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em", marginRight: 2 }}>
-            Model
-          </span>
-          {([
-            ["Marble 0.1-mini", "Mini", "~35s"],
-            ["Marble 0.1-plus", "Plus", "~5 min"],
-          ] as const).map(([val, label, desc]) => (
-            <button
-              key={val}
-              onClick={() => setModel(val)}
-              style={{
-      padding: "5px 11px",
-              border: `1px solid ${model === val ? C.borderAccent : C.border}`,
-              borderRadius: 7,
-              background: model === val ? C.selectedBg : "transparent",
-              color: model === val ? C.blue : C.textSub,
-                cursor: "pointer",
-                fontFamily: "inherit",
-                fontSize: 11,
-                fontWeight: model === val ? 600 : 400,
-                transition: "all 0.12s",
-              }}
-            >
-              {label}
-              <span style={{ fontSize: 9.5, color: C.textMuted, marginLeft: 4 }}>{desc}</span>
-            </button>
-          ))}
-        </div>
-
-        {/* Error */}
         {error && (
-          <div style={{ fontSize: 11, color: C.errorText, marginBottom: 10 }}>
+          <div style={{ fontSize: 11, color: C.errorText, marginBottom: 8 }}>
             {error}
           </div>
         )}
-
-        {/* Generate */}
-        <button
-          onClick={handleGenerate}
-          disabled={!canGenerate || generating}
-          style={{
-            width: "100%",
-            height: 44,
-            borderRadius: 10,
-            background: (!canGenerate || generating) ? "rgba(0,0,0,0.05)" : C.gradBtn,
-            color: (!canGenerate || generating) ? C.textMuted : "#fff",
-            border: (!canGenerate || generating) ? `1px solid ${C.border}` : "none",
-            fontSize: 13,
-            fontWeight: 600,
-            letterSpacing: "-0.01em",
-            cursor: (!canGenerate || generating) ? "not-allowed" : "pointer",
+        <div style={{ display: "flex", gap: 6, alignItems: "stretch" }}>
+          {/* Inline Mini / Plus toggle */}
+          <div style={{
             display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 8,
-            fontFamily: "inherit",
-            transition: "opacity 0.15s, transform 0.1s",
-            boxShadow: (!canGenerate || generating) ? "none" : "0 2px 12px rgba(0,130,251,0.32)",
-          }}
-          onMouseEnter={e => {
-            if (canGenerate && !generating) {
-              (e.currentTarget as HTMLElement).style.opacity = "0.88";
-              (e.currentTarget as HTMLElement).style.transform = "translateY(-1px)";
+            border: `1px solid ${C.border}`,
+            borderRadius: 9,
+            overflow: "hidden",
+            flexShrink: 0,
+          }}>
+            {([
+              ["Marble 0.1-mini", "Mini"],
+              ["Marble 0.1-plus", "Plus"],
+            ] as const).map(([val, label]) => (
+              <button
+                key={val}
+                onClick={() => setModel(val)}
+                style={{
+                  padding: "0 14px",
+                  border: "none",
+                  borderRight: val === "Marble 0.1-mini" ? `1px solid ${C.border}` : "none",
+                  background: model === val ? C.selectedBg : "transparent",
+                  color: model === val ? C.blue : C.textMuted,
+                  cursor: "pointer",
+                  fontFamily: "inherit",
+                  fontSize: 12,
+                  fontWeight: model === val ? 600 : 400,
+                  transition: "all 0.12s",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {/* Generate button */}
+          <button
+            onClick={handleGenerate}
+            disabled={!canGenerate || generating}
+            style={{
+              flex: 1,
+              height: 44,
+              borderRadius: 9,
+              background: (!canGenerate || generating) ? "rgba(0,0,0,0.05)" : C.gradBtn,
+              color: (!canGenerate || generating) ? C.textMuted : "#fff",
+              border: (!canGenerate || generating) ? `1px solid ${C.border}` : "none",
+              fontSize: 14,
+              fontWeight: 600,
+              letterSpacing: "-0.01em",
+              cursor: (!canGenerate || generating) ? "not-allowed" : "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              fontFamily: "inherit",
+              transition: "opacity 0.15s, transform 0.1s",
+              boxShadow: (!canGenerate || generating) ? "none" : "0 2px 12px rgba(0,130,251,0.32)",
+            }}
+            onMouseEnter={e => {
+              if (canGenerate && !generating) {
+                (e.currentTarget as HTMLElement).style.opacity = "0.88";
+                (e.currentTarget as HTMLElement).style.transform = "translateY(-1px)";
+              }
+            }}
+            onMouseLeave={e => {
+              (e.currentTarget as HTMLElement).style.opacity = "1";
+              (e.currentTarget as HTMLElement).style.transform = "translateY(0)";
+            }}
+          >
+            {generating
+              ? <><Loader2 className="animate-spin" style={{ width: 14, height: 14 }} />Generating…</>
+              : "Generate World"
             }
-          }}
-          onMouseLeave={e => {
-            (e.currentTarget as HTMLElement).style.opacity = "1";
-            (e.currentTarget as HTMLElement).style.transform = "translateY(0)";
-          }}
-        >
-          {generating
-            ? <><Loader2 className="animate-spin" style={{ width: 14, height: 14 }} />Generating world…</>
-            : "Generate World"
-          }
-        </button>
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -66,7 +66,7 @@ export function GenerationPanel({ onGenerate, isGenerating, selectedWorld, onUpl
   const [worldName,    setWorldName]    = useState("");
   const [imageUrl,     setImageUrl]     = useState("");
   const [imageIsUri,   setImageIsUri]   = useState(false);
-  const [model,        setModel]        = useState<"Marble 0.1-mini" | "Marble 0.1-plus">("Marble 0.1-mini");
+  const [model,        setModel]        = useState<"Marble 0.1-mini" | "Marble 0.1-plus">("Marble 0.1-plus");
   const [seed,         setSeed]         = useState<string>("");
   const [uploading,    setUploading]    = useState(false);
   const [uploadedName, setUploadedName] = useState("");

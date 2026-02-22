@@ -1,88 +1,59 @@
 # WorldGen
 
-**iPhone photo → ExecuTorch on-device processing → WorldLabs Marble → navigable 3D world**
+**Snap a photo, describe a world, walk through it in 3D.**
 
-A full-stack web dashboard for generating and exploring 3D worlds from iPhone photos using the WorldLabs API, with ExecuTorch-accelerated on-device preprocessing.
+On-device AI segments your subject, then WorldLabs renders a navigable Gaussian Splat environment around them — live on the web in under a minute.
 
 ---
 
-## Architecture
+## How it works
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│  iPhone App (future)                                    │
-│  ┌─────────────────────────────────────────────────┐   │
-│  │  Camera → ExecuTorch (depth + segmentation)     │   │
-│  │  ↓                                              │   │
-│  │  POST /upload/image → backend                   │   │
-│  └─────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────┘
-          ↓
-┌─────────────────────────────────────────────────────────┐
-│  Backend  (FastAPI + SQLite)                            │
-│  /health   /worlds   /upload                            │
-│  ↕                                                      │
-│  WorldLabs Marble API (async operation polling)         │
-└─────────────────────────────────────────────────────────┘
-          ↕
-┌─────────────────────────────────────────────────────────┐
-│  Frontend  (Next.js 14 + Three.js)                      │
-│  172px world list │ 3D viewer │ 248px generation panel  │
-└─────────────────────────────────────────────────────────┘
+iPhone
+  → SSD-MobileNet    auto-detects person, feeds click to SAM 2
+  → SAM 2 (CoreML)   pixel-precise subject segmentation
+  → CLIP ViT-B/32    scene understanding
+  → SmolLM2 135M     generates creative world prompts
+  → Whisper tiny     optional voice hint
+  → transparent cutout PNG
+
+Backend (FastAPI)
+  → WorldLabs Marble API  →  .spz Gaussian Splat
+
+Web Dashboard (Next.js + Three.js)
+  → live SSE progress  →  navigable 3D world
 ```
 
-## What WorldLabs Returns
+All five models run **entirely on-device**. No cloud ML.
 
-| Asset | Format | Notes |
-|-------|--------|-------|
-| Gaussian Splat (100k/500k/full) | `.spz` | Proprietary; convert to `.ply` for most renderers |
-| Collider Mesh | `.glb` | Rendered directly in Three.js |
-| Panorama | image | 360° background |
-| Thumbnail | image | Preview in UI |
+---
 
-## What ExecuTorch Does (iPhone)
+## Stack
 
-- **Depth estimation** — MiDaS or DepthAnything running via CoreML backend
-- **Segmentation** — subject isolation before sending to WorldLabs
-- **GPU acceleration** — via Apple Neural Engine through ExecuTorch's CoreML delegate
+| Layer | Tech |
+|---|---|
+| Mobile | Expo SDK 54 · React Native 0.81 · New Architecture |
+| On-device ML | react-native-executorch (SSD, CLIP, SmolLM2, Whisper) + SAM 2 Swift/CoreML |
+| Backend | FastAPI · SQLite · SQLModel |
+| 3D rendering | Three.js + SparkJS (`.spz` Gaussian Splats) |
+| Real-time sync | Supabase Realtime · SSE |
+| 3D generation | WorldLabs Marble API |
 
-## Setup
+---
 
-### Backend
+## Run locally
+
 ```bash
+# Backend (port 8024)
 cd backend
-python -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env   # add your WORLDLABS_API_KEY
-python run.py          # starts on :8024
+cp .env.example .env   # add WORLDLABS_API_KEY
+uvicorn main:app --reload --port 8024
+
+# Frontend (port 3000)
+cd frontend && npm install && npm run dev
+
+# Mobile
+cd mobile && npx expo start --ios
 ```
 
-### Frontend
-```bash
-cd frontend
-pnpm install           # or npm install
-pnpm dev               # starts on :3000
-```
-
-### API Key
-Get a WorldLabs API key at [platform.worldlabs.ai](https://platform.worldlabs.ai).
-Add it to `backend/.env`:
-```
-WORLDLABS_API_KEY=wlt_...
-```
-
-## Future: Ray-Ban Meta
-
-The Meta Wearables Device Access Toolkit (announced Connect 2025, broader access 2026) will allow third-party apps to:
-- Stream camera frames from Ray-Ban Meta glasses to an iPhone companion app
-- Run ExecuTorch inference on each frame
-- POST processed frames to `/upload/image` and trigger world generation in real-time
-
-## Design System
-
-Follows isaacgym's Notion/Cursor minimal aesthetic:
-- Warm cream palette (`#fffffa`, `#f6f5ea`)
-- Inline styles everywhere (no Tailwind in JSX)
-- Inter font, 38px header, 172/flex/248 column layout
-- Near-black primary buttons, ghost text buttons
-- Forest green accent (`#3e5238`) for status indicators only
+Get a WorldLabs API key at [worldlabs.ai](https://worldlabs.ai).

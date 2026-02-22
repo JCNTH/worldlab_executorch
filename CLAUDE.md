@@ -1,15 +1,15 @@
 # WorldGen — Claude Project Context
 
 ## What this app does
-iPhone photo (or Ray-Ban Meta glasses) → ExecuTorch SAM 2 on-device segmentation → subject cutout → WorldLabs Marble API → explorable 3D Gaussian Splat world. Viewable on the web dashboard.
+iPhone photo (or Ray-Ban Meta glasses) → SAM 2 on-device segmentation (CoreML) → subject cutout → WorldLabs Marble API → explorable 3D Gaussian Splat world. Viewable on the web dashboard.
 
 ## Stack
 | Layer | Tech |
 |-------|------|
 | Frontend | Next.js 15.1.7 · React 19 · TypeScript · TanStack Query v5 |
 | Backend | FastAPI · SQLite · SQLModel · httpx |
-| Mobile | Expo SDK 51 · React Native 0.74 · expo-router |
-| On-device ML | ExecuTorch SAM 2 (Swift native module, stubs in dev) |
+| Mobile | Expo SDK 54 · React Native 0.81 · React 19 · expo-router 6 · New Architecture |
+| On-device ML | react-native-executorch (SSD-MobileNet, Whisper tiny, CLIP ViT-B/32, SmolLM2 135M) + SAM 2 (Swift native, CoreML) + ImageMasker (Core Image) |
 | 3D viewer | SparkJS SplatViewer (.spz Gaussian Splat) + model-viewer fallback (GLB) |
 | Cross-device sync | Supabase Realtime (optional — graceful no-op without keys) |
 
@@ -64,16 +64,22 @@ cd mobile && npx expo start --ios
 | `components/landing/GenerateCard.tsx` | Landing generate card (demo/photo/text tabs) |
 | `components/landing/ParticleCanvas.tsx` | Simplex noise particle background |
 
-### Mobile (`mobile/src/`)
+### Mobile (`mobile/`)
 | File | Role |
 |------|------|
-| `screens/CameraScreen.tsx` | Camera preview → hands off to SegmentScreen; runs Ray-Ban watcher |
-| `screens/SegmentScreen.tsx` | Tap-to-segment UI, world preset picker, generation trigger |
-| `lib/api.ts` | REST client + `sam2` object + `WORLD_PRESETS` (8 presets) |
-| `lib/supabase.ts` | `notifyWorldCreated()` — inserts to generation_jobs after world created |
-| `lib/raybanWatcher.ts` | `useRayBanWatcher` hook — watches media library for Ray-Ban photos |
-| `ios/ExecuTorchSAM2/ExecuTorchSAM2Module.swift` | Native SAM 2 via ExecuTorch; stubs work without .pte files |
-| `ios/ExecuTorchSAM2/ExecuTorchSAM2Module.m` | Obj-C bridge (`RCT_EXTERN_MODULE`) |
+| `app/_layout.tsx` | Root layout — wraps all routes with `ExecuTorchProvider` |
+| `app/index.tsx` | Main route → CameraScreen |
+| `src/screens/CameraScreen.tsx` | Camera preview → ModelSetupScreen gate → SegmentScreen; Ray-Ban watcher |
+| `src/screens/SegmentScreen.tsx` | SSD auto-detect → SAM 2 segment → SmolLM2 prompt gen → Whisper voice → world create |
+| `src/screens/ModelSetupScreen.tsx` | First-launch download progress (4 bars: SSD, Whisper, CLIP, SmolLM2) |
+| `src/lib/execuTorchModels.tsx` | `ExecuTorchProvider` context — useLLM, useObjectDetection, useSpeechToText, useImageEmbeddings |
+| `src/lib/api.ts` | REST client + `sam2` object + `WORLD_PRESETS` + `MODEL_CONFIG` |
+| `src/lib/supabase.ts` | `notifyWorldCreated()` — inserts to generation_jobs after world created |
+| `src/lib/raybanWatcher.ts` | `useRayBanWatcher` hook — watches media library for Ray-Ban photos |
+| `ios/WorldGen/SAM2Module.swift` | Native SAM 2 via CoreML (3 .mlpackage models); stubs work without models |
+| `ios/WorldGen/SAM2Module.m` | Obj-C bridge (`RCT_EXTERN_MODULE`) |
+| `app.json` | Expo config: `newArchEnabled`, iOS 17+, permissions |
+| `metro.config.js` | Adds `.pte`/`.bin` asset extensions for ExecuTorch models |
 
 ## WorldLabs API essentials
 - **Auth header**: `WLT-Api-Key: <key>` (not Bearer)
@@ -84,15 +90,48 @@ cd mobile && npx expo start --ios
 - **list_worlds must include assets** — dashboard uses worlds from list; SplatViewer needs splat URLs
 - **Thumbnail**: `operation.response.assets.thumbnail_url` (top-level in assets, not nested)
 
-## ExecuTorch SAM 2 (iOS)
-Two `.pte` model files (bundled into Xcode target):
-- `sam2_image_encoder.pte` — ~22 MB, runs on ANE via CoreML backend (~180ms)
-- `sam2_mask_decoder.pte` — ~4 MB, runs on CPU via XNNPACK (~8ms)
+## ExecuTorch on-device models
 
-Stubs are active by default. To activate production mode:
-1. `cd mobile/ios && pod install` (add `pod 'ExecuTorch', '~> 0.3'` to Podfile)
-2. Download pre-exported `.pte` files from Meta's SAM 2 iOS demo
-3. Uncomment `import ExecuTorch` and `Module(filePath:)` blocks in the Swift file
+### react-native-executorch (v0.5.15)
+Four models via JS hooks, initialised once in `ExecuTorchProvider`:
+| Model | Hook | Size | Purpose |
+|-------|------|------|---------|
+| SSD-MobileNet V3 Large | `useObjectDetection(SSDLITE_320_MOBILENET_V3_LARGE)` | ~10 MB | Auto-detect person (91 COCO classes) |
+| Whisper tiny EN | `useSpeechToText(WHISPER_TINY_EN)` | ~40 MB | Transcribe voice world descriptions |
+| CLIP ViT-B/32 | `useImageEmbeddings(CLIP_VIT_BASE_PATCH32_IMAGE)` | ~88 MB | Scene understanding / anchor matching |
+| SmolLM2 135M | `useLLM(SMOLLM2_1_135M)` | ~258 MB | Generate creative world prompts |
+
+**IMPORTANT**: Do NOT use a custom YOLO11n.pte for `useObjectDetection`. YOLO11n causes `OperatorMissing` (error 20) — its ops aren't in the RNE runtime, and its output format (`[1,84,8400]` single tensor) is incompatible with SSD's 3-tensor layout (bboxes/scores/labels). No YOLO model works with RNE currently. RF-DETR planned for RNE v0.8.0.
+
+**IMPORTANT**: ExecuTorch `Method::execute()` is NOT thread-safe for the same instance. NEVER call `detector.forward()` concurrently (e.g. via `Promise.all`). Use the single `detectAndLocate()` function that runs SSD once and derives both detections and person center from the same results. Concurrent calls cause `InvalidState` (error 2).
+
+**IMPORTANT**: For SmolLM2, use the bf16 ORIGINAL constant (`SMOLLM2_1_135M`), NOT the quantized variant. The 8da4w quantization inflates small models — 135M quantized = 535 MB vs bf16 = 258 MB. The 360M quantized = 1.3 GB and causes OOM crashes.
+
+Sequential loading: SSD + Whisper + CLIP load first; SmolLM2 unlocks only after all three are `isReady` (prevents OOM on <6GB devices).
+
+Requires: Expo SDK 54, New Architecture, iOS 17+, custom dev build (not Expo Go).
+Models auto-download on first launch, cached after. `ModelSetupScreen` shows progress.
+Graceful degradation: SSD not ready → manual tap; SmolLM2 not ready → hardcoded presets; Whisper not ready → mic hidden.
+
+### SAM 2 (custom Swift native module — CoreML)
+Three `.mlpackage` models (bundled into Xcode target, compiled to `.mlmodelc` at build time):
+- `SAM2_1TinyImageEncoderFLOAT16.mlpackage` — image encoder (~180ms, ANE-accelerated)
+- `SAM2_1TinyPromptEncoderFLOAT16.mlpackage` — prompt encoder (~5ms)
+- `SAM2_1TinyMaskDecoderFLOAT16.mlpackage` — mask decoder (~5ms, falls back to GPU/CPU — `conv_transpose` can't compile on ANE)
+
+**Xcode build**: Models MUST be in **Compile Sources** (NOT Copy Bundle Resources). Xcode's `coremlcompiler` compiles `.mlpackage` → `.mlmodelc` at build time and places them in the app bundle. `SAM2Module.swift` searches for `.mlmodelc` first, falls back to `.mlpackage`.
+
+**Xcode pbxproj**: `SAM2Module.swift`, `SAM2Module.m`, AND the 3 `.mlpackage` files must all be in the pbxproj with `path = WorldGen/...` file references. If they're on disk but not in pbxproj, the native module won't be compiled/linked.
+
+**CoreML input types** (critical — wrong types crash at runtime):
+- Image encoder `image` input: **Image type** → pass `CVPixelBuffer` via `MLFeatureValue(pixelBuffer:)`. Do NOT pass `MLMultiArray` — CoreML handles normalization internally.
+- Prompt encoder inputs: `points` (not `coords`!) `[1, n, 2]` float32 + `labels` `[1, n]` int32.
+- Prompt encoder outputs: `sparse_embedding`/`sparse_embeddings`, `dense_embedding`/`dense_embeddings` (try both — varies by model export).
+- Mask decoder inputs (ALL required): `image_embedding`, `sparse_embedding` (singular), `dense_embedding` (singular), `feats_s0`, `feats_s1`. NOT `high_res_feats_0`/`high_res_feats_1`.
+
+**Mask decoder ANE warning**: `conv_transpose` compilation failure on ANE is expected and non-blocking — CoreML falls back to GPU/CPU automatically.
+
+SAM 2 is NOT in react-native-executorch (roadmapped) — both runtimes coexist.
 
 ## Environment variables
 ```bash
@@ -135,15 +174,19 @@ Ray-Ban Meta glasses
   → useRayBanWatcher (expo-media-library) detects new asset
   → SegmentScreen opens automatically
 
-SegmentScreen:
-  1. sam2.encodeImage(uri)         → ExecuTorch encoder, cached embedding
-  2. user taps subject             → normalised (x,y) 0–1
-  3. sam2.decodeMask(x, y)         → ExecuTorch decoder, base64 PNG mask
-  4. sam2.applyMask(uri, mask)     → Core Graphics composite, transparent PNG
-  5. api.uploadSegment(cutout)     → POST /upload/image → media_asset_id
-  6. api.createWorld({media_asset_id, text_prompt, model_version})
-                                   → POST /worlds → world.id
-  7. notifyWorldCreated(world_id)  → Supabase INSERT generation_jobs
+SegmentScreen (all on-device until step 5):
+  1. sam2.encodeImage(uri)              → ExecuTorch SAM 2 encoder, cached embedding
+  2. detectPersonCenter(uri)            → SSD-MobileNet auto-detects person bbox → center
+     ├─ person found → auto-feed center to SAM 2 (no tap!)
+     └─ no person   → fall back to manual tap
+  3. sam2.decodeMask(cx, cy)            → ExecuTorch SAM 2 decoder, base64 PNG mask
+  4. sam2.applyMask(uri, mask)          → Core Graphics composite, transparent PNG
+  4b. detectObjects(uri) → labels       → SSD-MobileNet, all COCO labels
+  4c. [optional] transcribeVoice()      → Whisper tiny, user voice hint
+  4d. generateWorldPrompts(labels,hint) → SmolLM2 135M, 5 creative scene prompts
+  5. api.uploadSegment(cutout)          → POST /upload/image → media_asset_id
+  6. api.createWorld({...})             → POST /worlds → world.id
+  7. notifyWorldCreated(world_id)       → Supabase INSERT generation_jobs
 
 Backend (POST /worlds):
   → worldlabs.generate_world()    → POST /marble/v1/worlds:generate → operation_id
@@ -162,5 +205,8 @@ WorldLabs .spz exports use a coordinate system that renders upside-down in Three
 
 ## Pending next steps
 1. **Subject grouping** — group dashboard worlds by source cutout (same person, multiple worlds)
-2. **ExecuTorch production** — bundle .pte files in Xcode, uncomment Swift production code
+2. **SAM 2 production validation** — clean Xcode build to verify .mlpackage → .mlmodelc pipeline works end-to-end on device
 3. **`EXPO_PUBLIC_API_BASE` discovery** — auto-detect LAN IP vs manual .env entry
+4. **Whisper audio capture** — integrate `react-native-audio-api` for 16kHz mono recording (placeholder in SegmentScreen)
+5. **SmolLM2 RAM guard** — check `os.totalMemory`; disable SmolLM2 on <6GB devices, show hardcoded presets only
+6. **Custom dev build** — `npx expo prebuild --clean && cd ios && pod install` (required for react-native-executorch)

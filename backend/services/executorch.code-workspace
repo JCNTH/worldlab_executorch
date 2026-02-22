@@ -1,0 +1,14 @@
+{
+	"folders": [
+		{
+			"path": "../.."
+		},
+		{
+			"path": "../../../isaacgym"
+		},
+		{
+			"path": "../../../../Yumi"
+		}
+	],
+	"settings": {}
+}

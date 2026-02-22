@@ -4,55 +4,39 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Light dashboard palette ── */
+/* ── Dark theme palette ── */
 :root {
-  --bg:              #F8F5F0;
-  --bg-deep:         #F1EDE6;
-  --surface:         #F3F0EA;
-  --surface-hover:   #EDE9E2;
-  --border:          rgba(80,65,45,0.08);
-  --border-hover:    rgba(80,65,45,0.18);
-  --border-accent:   rgba(0,130,251,0.30);
-  --text:            #1A1613;
-  --text-sub:        rgba(26,22,19,0.60);
-  --text-muted:      rgba(26,22,19,0.35);
-  --blue:            #0082FB;
-  --blue-light:      #00C8FF;
-  --error:           #D93025;
-  --success:         #1E8A3C;
-  --shadow-sm:       0 1px 2px rgba(0,0,0,0.04), 0 1px 1px rgba(0,0,0,0.02);
-  --shadow-md:       0 4px 12px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.03);
-}
-
-/* ── Dark landing palette ── */
-:root {
-  --dark-bg:         #080D18;
-  --dark-surface:    rgba(255,255,255,0.04);
-  --dark-border:     rgba(255,255,255,0.08);
-  --dark-text:       #E8E6E3;
-  --dark-text-muted: rgba(232,230,227,0.40);
+  --bg:         #06091A;
+  --surface:    rgba(255,255,255,0.04);
+  --border:     rgba(255,255,255,0.08);
+  --text:       #E8EDF8;
+  --text-sub:   rgba(232,237,248,0.55);
+  --text-muted: rgba(232,237,248,0.28);
+  --blue:       #0082FB;
+  --cyan:       #4DD9FF;
+  --green:      #34D399;
+  --amber:      #FFB84D;
 }
 
 * { box-sizing: border-box; }
 
 body {
-  background: var(--dark-bg);   /* landing page default; dashboard overrides via inline style */
-  color: var(--dark-text);
+  background: var(--bg);
+  color: var(--text);
   font-family: "DM Sans", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   margin: 0;
-  overflow: hidden;
 }
 
-/* ── Thin scrollbar ── */
+/* ── Thin scrollbar (dark theme) ── */
 ::-webkit-scrollbar { width: 3px; height: 3px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(80,65,45,0.14); border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(80,65,45,0.26); }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.16); }
 
 /* ── Selection ── */
-::selection { background: rgba(0,130,251,0.14); color: var(--text); }
+::selection { background: rgba(0,130,251,0.20); color: var(--text); }
 
 /* ── Gradient text ── */
 .gradient-text {

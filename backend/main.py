@@ -20,6 +20,25 @@ from routers import health, worlds, upload
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     create_db_and_tables()
+
+    # Recover worlds stuck in "processing" or "pending" after a server restart.
+    # BackgroundTasks are ephemeral — they die with the request. Any world that
+    # was mid-poll when the process restarted would be stuck forever without this.
+    import asyncio
+    from sqlmodel import Session, select
+    from database.session import engine
+    from database.models import World
+    from routers.worlds import _poll_and_persist
+
+    with Session(engine) as session:
+        stuck = session.exec(
+            select(World).where(World.status.in_(["processing", "pending"]))
+        ).all()
+
+    for world in stuck:
+        if world.operation_id:
+            asyncio.ensure_future(_poll_and_persist(world.id, world.operation_id))
+
     yield
 
 

@@ -18,7 +18,7 @@ class World(SQLModel, table=True):
     input_type: str                    # "image" | "text" | "video" | "multi_image"
     input_url: Optional[str] = None
     prompt: Optional[str] = None
-    model_version: str = "Marble 0.1-mini"   # or "Marble 0.1-plus"
+    model_version: str = "Marble 0.1-plus"
     operation_id: Optional[str] = None       # WorldLabs async operation ID
     world_resource_name: Optional[str] = None
     status: str = "pending"            # pending | processing | complete | failed

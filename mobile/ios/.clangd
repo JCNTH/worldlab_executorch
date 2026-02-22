@@ -1,0 +1,17 @@
+# clangd config for VS Code IntelliSense on React Native iOS files.
+# Adds the CocoaPods header search paths so RCT_EXTERN_MODULE and friends resolve.
+# This does NOT affect the actual Xcode build — only the IDE language server.
+#
+# Paths below are relative to the source file's directory (e.g. WorldGen/).
+# WorldGen/  →  ../Pods/Headers/Public/React-Core  →  ios/Pods/Headers/Public/React-Core
+
+CompileFlags:
+  Add:
+    # React Native public pod headers (resolves <React/RCTBridgeModule.h> etc.)
+    - -I../Pods/Headers/Public/React-Core
+    - -I../Pods/Headers/Public
+    # Force Objective-C mode for .m files and enable ARC
+    - -x
+    - objective-c
+    - -fobjc-arc
+    - -fmodules

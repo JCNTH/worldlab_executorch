@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ParticleCanvas } from "@/components/landing/ParticleCanvas";
-import { GenerateCard }   from "@/components/landing/GenerateCard";
+import { ParticleCanvas }  from "@/components/landing/ParticleCanvas";
+import { GenerateCard }    from "@/components/landing/GenerateCard";
+import { LiquidGlassBlob } from "@/components/viewer/LiquidGlassBlob";
 
 export default function Home() {
   const router = useRouter();
@@ -18,34 +19,23 @@ export default function Home() {
       alignItems: "center",
       justifyContent: "center",
       position: "relative",
-      overflow: "hidden",
-      padding: "40px 20px",
+      overflow: "auto",
+      padding: "32px 24px",
     }}>
 
       <ParticleCanvas />
 
       {/* Bottom blue atmosphere */}
       <div style={{
-        position: "fixed", inset: 0,
+        position: "absolute", inset: 0,
         background: "linear-gradient(to top, rgba(0,80,200,0.14) 0%, transparent 50%)",
         pointerEvents: "none", zIndex: 0,
       }} />
 
       {/* Top darkening vignette */}
       <div style={{
-        position: "fixed", inset: 0,
+        position: "absolute", inset: 0,
         background: "linear-gradient(to bottom, rgba(1,6,14,0.55) 0%, transparent 30%)",
-        pointerEvents: "none", zIndex: 0,
-      }} />
-
-      {/* Centered halo */}
-      <div style={{
-        position: "fixed",
-        top: "50%", left: "50%",
-        transform: "translate(-50%, -50%)",
-        width: 900, height: 900,
-        borderRadius: "50%",
-        background: "radial-gradient(circle, rgba(0,130,251,0.12) 0%, rgba(0,90,200,0.04) 40%, transparent 70%)",
         pointerEvents: "none", zIndex: 0,
       }} />
 
@@ -57,17 +47,28 @@ export default function Home() {
         flexDirection: "column",
         alignItems: "center",
         width: "100%",
-        maxWidth: 520,
-        animation: "floatY 6s ease-in-out infinite",
+        maxWidth: 560,
+        gap: 0,
       }}>
+
+        {/* Glass orb hero */}
+        <div style={{ position: "relative", marginBottom: 8 }}>
+          <div style={{
+            position: "absolute", inset: -100, borderRadius: "50%",
+            background: "radial-gradient(circle, rgba(0,130,251,0.24) 0%, rgba(0,100,200,0.08) 50%, transparent 70%)",
+            filter: "blur(50px)",
+            pointerEvents: "none",
+          }} />
+          <LiquidGlassBlob isAnimating brightEnv size={300} />
+        </div>
 
         {/* Wordmark */}
         <div style={{ textAlign: "center", marginBottom: 36 }}>
           <h1 style={{
-            fontSize: 52,
+            fontSize: 72,
             fontWeight: 700,
-            letterSpacing: "-0.045em",
-            lineHeight: 1.03,
+            letterSpacing: "-0.05em",
+            lineHeight: 1.0,
             margin: 0,
             background: "linear-gradient(135deg, #E8EDF8 30%, #4AB0FF 100%)",
             WebkitBackgroundClip: "text",
@@ -77,7 +78,7 @@ export default function Home() {
             WorldGen
           </h1>
           <p style={{
-            fontSize: 14,
+            fontSize: 17,
             color: "rgba(160,200,255,0.50)",
             marginTop: 14,
             lineHeight: 1.65,
@@ -88,19 +89,19 @@ export default function Home() {
           </p>
         </div>
 
-        <GenerateCard onSuccess={id => router.push(`/dashboard?id=${id}`)} />
+        <GenerateCard onSuccess={id => router.push(`/dashboard/${id}`)} />
 
         {/* Dashboard shortcut */}
         <button
           onClick={() => router.push("/dashboard")}
           style={{
-            marginTop: 20,
+            marginTop: 18,
             background: "none",
             border: "1px solid rgba(0,130,251,0.25)",
             borderRadius: 10,
-            padding: "9px 22px",
+            padding: "11px 26px",
             color: "rgba(160,200,255,0.65)",
-            fontSize: 13,
+            fontSize: 14,
             fontFamily: "inherit",
             fontWeight: 500,
             letterSpacing: "-0.01em",
@@ -122,12 +123,6 @@ export default function Home() {
         </button>
       </div>
 
-      <style>{`
-        @keyframes floatY {
-          0%, 100% { transform: translateY(0px); }
-          50%       { transform: translateY(-7px); }
-        }
-      `}</style>
     </div>
   );
 }

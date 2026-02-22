@@ -126,8 +126,8 @@ export function ParticleCanvas() {
       default:x=-50;          y=rand(height);
     }
 
-    const ttl = 300 + rand(500)
-    const vc  = rand(6) + 1.5
+    const ttl = 120 + rand(200)
+    const vc  = rand(8) + 2.5
     const dist = Math.min(
       Math.sqrt((x-centerx)**2+(y-centery)**2) /
       (0.5*Math.sqrt(width*width+height*height)),
@@ -151,13 +151,13 @@ export function ParticleCanvas() {
     const c=Math.sqrt(dx*dx+dy*dy)
     const u=Math.atan2(dy,dx)
     const m=8e-4*c
-    const p=u+0.01*timeRef.current+0.005*c
-    const targetVx=0.28*Math.cos(p)+Math.cos(u)*m
-    const targetVy=0.28*Math.sin(p)+Math.sin(u)*m
+    const p=u+0.03*timeRef.current+0.024*c
+    const targetVx=0.35*Math.cos(p)+Math.cos(u)*m
+    const targetVy=0.35*Math.sin(p)+Math.sin(u)*m
 
-    const j=noise(0.002*x,0.002*y,5e-4*timeRef.current)*TAU*8
-    const kx=Math.cos(j)*vc*0.3
-    const ky=Math.sin(j)*vc*0.3
+    const j=noise(0.002*x,0.002*y,0.0028*timeRef.current)*TAU*8
+    const kx=Math.cos(j)*vc*0.4
+    const ky=Math.sin(j)*vc*0.4
 
     const { x:mx, y:my } = mouseRef.current
     const sx=mx-x, sy=my-y
@@ -170,8 +170,8 @@ export function ParticleCanvas() {
       F=Math.sin(angle)*t
     }
 
-    const newVx=lerp(vx,targetVx+kx+I,0.04)
-    const newVy=lerp(vy,targetVy+ky+F,0.04)
+    const newVx=lerp(vx,targetVx+kx+I,0.08)
+    const newVy=lerp(vy,targetVy+ky+F,0.08)
     return [x+newVx, y+newVy, newVx, newVy]
   }
 

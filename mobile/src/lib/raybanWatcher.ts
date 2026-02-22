@@ -110,10 +110,13 @@ export function useRayBanWatcher({
       await findAlbum();
       await checkForNewAsset();  // establish baseline
 
-      // Primary: change listener (fires on any media library mutation)
-      subscription = MediaLibrary.addChangeListener(() => {
-        checkForNewAsset();
-      });
+      // Primary: change listener (fires on any media library mutation).
+      // expo-media-library v18+ removed addChangeListener — guard it.
+      if (typeof MediaLibrary.addChangeListener === "function") {
+        subscription = MediaLibrary.addChangeListener(() => {
+          checkForNewAsset();
+        });
+      }
 
       // Safety net: periodic poll in case the change listener misses an event
       pollTimer = setInterval(checkForNewAsset, pollIntervalMs);

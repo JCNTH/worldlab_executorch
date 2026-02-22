@@ -51,9 +51,15 @@ async def upload_image(file: UploadFile = File(...)):
     if not (is_jpeg or is_png or is_webp):
         raise HTTPException(status_code=415, detail="File content does not match an allowed image type")
 
+    # Correct the content_type based on actual magic bytes (client header may be wrong)
+    actual_type = "image/jpeg" if is_jpeg else "image/png" if is_png else "image/webp"
+
     try:
-        prep = await worldlabs.prepare_upload(file.filename or "upload.jpg", file.content_type)
-        await worldlabs.upload_bytes(prep["upload_url"], data, file.content_type)
+        prep = await worldlabs.prepare_upload(file.filename or "upload.jpg", actual_type)
+        await worldlabs.upload_bytes(
+            prep["upload_url"], data, actual_type,
+            required_headers=prep.get("required_headers"),
+        )
         return {"media_asset_id": prep["media_asset_id"]}
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc))
